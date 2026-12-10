@@ -44,6 +44,30 @@ Para ejecutar el proyecto se necesita:
 - Contar con Git para clonar el repositorio.
 - Disponer de conexión a Internet para descargar las imágenes necesarias.
 
+## 4.1 Imagen web personalizada (Dockerfile)
+
+El servidor web usa una imagen propia, `logistica-web:1.0`, construida con el `Dockerfile` del proyecto:
+
+| Característica | Valor |
+|---|---|
+| Imagen base | `php:8.4-apache` |
+| Imagen resultante | `logistica-web:1.0` |
+| Extensión PHP | `mysqli` (instalada durante el build) |
+| Directorio de trabajo | `/var/www/html` |
+| Puerto interno | `80` |
+
+Construir solo la imagen:
+
+```bash
+docker build -t logistica-web:1.0 .
+```
+
+Verificar que `mysqli` está disponible:
+
+```bash
+docker run --rm logistica-web:1.0 php -m
+```
+
 ## 5. Configuración del proyecto
 
 Después de clonar el repositorio, se debe crear el archivo `.env` tomando como referencia `.env.example`.
