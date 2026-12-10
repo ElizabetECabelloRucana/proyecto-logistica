@@ -86,7 +86,7 @@ Pasos previos:
 1. Clonar el repositorio y entrar a la carpeta del proyecto:
 
 ```bash
-git clone <URL-DEL-REPOSITORIO>
+git clone https://github.com/ElizabetECabelloRucana/proyecto-logistica.git
 cd proyecto-logistica
 ```
 
