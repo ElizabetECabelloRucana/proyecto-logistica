@@ -16,6 +16,9 @@ try {
         die("Error de conexión: " . $conexion->connect_error);
     }
 
+    // Establecer codificación UTF-8
+    $conexion->set_charset("utf8mb4");
+
     $sql = "SELECT * FROM envios";
     $resultado = $conexion->query($sql);
 
