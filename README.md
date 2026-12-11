@@ -22,18 +22,18 @@ Para ello, se utilizarán contenedores Docker, Docker Compose, PHP, Apache y MyS
 
 ```text
 proyecto-logistica/
-├── Dockerfile          # Imagen web: php:8.4-apache + extension mysqli
-├── compose.yaml        # Servicios mysql y web, red y volumen
-├── .dockerignore       # Archivos excluidos del build de la imagen
-├── .gitignore          # Archivos excluidos de Git
-├── .env                # Credenciales y puertos locales (no se sube a GitHub)
+├── Dockerfile
+├── compose.yaml
+├── .dockerignore
+├── .gitignore
+├── .env                # Configuración local (no se sube a GitHub)
 ├── .env.example        # Plantilla de variables de entorno
-├── README.md           # Documentación del proyecto
+├── README.md
 ├── database/
 │   └── init.sql        # Script de inicialización de MySQL
-└── www/                # Código fuente de la aplicación (Bind Mount)
-    ├── index.html      # Página de inicio
-    └── envios.php      # Página PHP de envíos
+└── www/
+    ├── index.html
+    └── envios.php
 ```
 
 ## 4. Requisitos previos
@@ -45,78 +45,101 @@ Para ejecutar el proyecto se necesita:
 - Contar con Git para clonar el repositorio.
 - Disponer de conexión a Internet para descargar las imágenes necesarias.
 
-## 4.1 Imagen web personalizada (Dockerfile)
+### 4.1. Imagen web personalizada (Dockerfile)
 
-El servidor web usa una imagen propia, `logistica-web:1.0`, construida con el `Dockerfile` del proyecto:
+El servidor web utiliza una imagen personalizada llamada `logistica-web:1.0`, construida con el Dockerfile del proyecto.
 
 | Característica | Valor |
 |---|---|
 | Imagen base | `php:8.4-apache` |
 | Imagen resultante | `logistica-web:1.0` |
-| Extensión PHP | `mysqli` (instalada durante el build) |
+| Extensión PHP | `mysqli` |
 | Directorio de trabajo | `/var/www/html` |
 | Puerto interno | `80` |
 
-Construir solo la imagen:
+Construir la imagen individualmente:
 
 ```bash
 docker build -t logistica-web:1.0 .
 ```
 
-Verificar que `mysqli` está disponible:
+Verificar que la extensión mysqli está disponible:
 
 ```bash
 docker run --rm logistica-web:1.0 php -m
 ```
 
-**Nota:** La extensión `mysqli` se instala durante el build de la imagen, por lo que no es necesario instalar nada manualmente dentro del contenedor. La carpeta `www/` se monta mediante Bind Mount sobre `/var/www/html` (definido en `compose.yaml`).
+La extensión `mysqli` se instala durante la construcción de la imagen. La carpeta `www/` se monta mediante Bind Mount sobre `/var/www/html`, según la configuración de `compose.yaml`.
 
 ## 5. Configuración del proyecto
 
 Después de clonar el repositorio, se debe crear el archivo `.env` tomando como referencia `.env.example`.
 
-Este archivo contiene las variables de entorno necesarias para configurar los servicios de la aplicación y la base de datos.
+En Windows:
 
-**Importante:** El archivo `.env` contiene credenciales locales y no debe subirse al repositorio de GitHub.
+```cmd
+copy .env.example .env
+```
+
+En Linux / macOS:
+
+```bash
+cp .env.example .env
+```
+
+El archivo `.env` contiene las siguientes variables de configuración:
+
+| Variable | Descripción |
+|---|---|
+| `MYSQL_ROOT_PASSWORD` | Contraseña del usuario administrador de MySQL. |
+| `MYSQL_DATABASE` | Nombre de la base de datos. |
+| `MYSQL_USER` | Usuario de la aplicación. |
+| `MYSQL_PASSWORD` | Contraseña del usuario de la aplicación. |
+| `WEB_PORT` | Puerto de acceso al servidor web. |
+| `MYSQL_PORT` | Puerto de acceso a MySQL desde el equipo anfitrión. |
+
+**Importante:** El archivo `.env` contiene credenciales locales y está excluido del repositorio mediante `.gitignore`. No debe compartirse públicamente ni subirse a GitHub.
 
 ## 6. Ejecución del proyecto
 
-Pasos previos:
-
-1. Clonar el repositorio y entrar a la carpeta del proyecto:
+### 6.1. Clonar el repositorio
 
 ```bash
 git clone https://github.com/ElizabetECabelloRucana/proyecto-logistica.git
 cd proyecto-logistica
 ```
 
-2. Crear el archivo `.env` a partir de `.env.example`:
+### 6.2. Crear el archivo de configuración
 
-Windows:
+En Windows:
 
-```bash
+```cmd
 copy .env.example .env
 ```
 
-Linux / Mac:
+En Linux / macOS:
 
 ```bash
 cp .env.example .env
 ```
 
-3. Construir y levantar los servicios:
+Si es necesario, editar el archivo `.env` para establecer las credenciales y puertos correspondientes.
+
+### 6.3. Construir y levantar los servicios
 
 ```bash
 docker compose up -d --build
 ```
 
-Para verificar los contenedores:
+Este comando construye la imagen personalizada y levanta los servicios web y de base de datos.
+
+### 6.4. Verificar los contenedores
 
 ```bash
 docker compose ps
 ```
 
-Para visualizar los registros:
+Visualizar los registros de los servicios:
 
 ```bash
 docker compose logs -f
@@ -124,10 +147,13 @@ docker compose logs -f
 
 ## 7. Acceso a la aplicación
 
-La aplicación web estará disponible mediante:
+Una vez levantados los servicios, se puede acceder mediante las siguientes direcciones:
 
-- Aplicación web: http://localhost:8090
-- Base de datos MySQL: localhost:3308
+- Página principal: http://localhost:8090
+- Aplicación de envíos: http://localhost:8090/envios.php
+- Servidor MySQL desde el equipo anfitrión: `localhost:3308`
+
+Para la conexión desde el contenedor web, se utiliza el nombre del servicio MySQL (`mysql`) y el puerto interno `3306`.
 
 ## 8. Administración de contenedores
 
@@ -137,29 +163,63 @@ Detener los servicios:
 docker compose stop
 ```
 
+Iniciar nuevamente los servicios:
+
+```bash
+docker compose start
+```
+
+Reiniciar los servicios:
+
+```bash
+docker compose restart
+```
+
+Reconstruir la imagen web:
+
+```bash
+docker compose build --no-cache
+```
+
+Visualizar los contenedores activos:
+
+```bash
+docker compose ps
+```
+
+Consultar los registros:
+
+```bash
+docker compose logs -f web
+docker compose logs -f mysql
+```
+
+Acceder a MySQL desde el contenedor:
+
+```bash
+docker compose exec mysql mysql -u root -p
+```
+
+El sistema solicitará la contraseña del usuario administrador configurada en `.env`.
+
 Detener y eliminar los contenedores:
 
 ```bash
 docker compose down
 ```
 
-Eliminar los contenedores y los volúmenes asociados:
+**Advertencia:** El siguiente comando elimina también los volúmenes asociados:
 
 ```bash
 docker compose down -v
 ```
 
-**Nota:** El comando `docker compose down -v` elimina los datos almacenados en los volúmenes del proyecto.
-
 ## 9. Persistencia de datos
 
-El proyecto utiliza un volumen de Docker para conservar la información almacenada en MySQL, incluso cuando los contenedores se detienen o eliminan mediante `docker compose down`.
+El proyecto utiliza un volumen de Docker denominado `logistica-data` para conservar la información almacenada en MySQL, incluso cuando los contenedores se detienen o eliminan mediante `docker compose down`.
 
-- `docker compose down` elimina los contenedores y la red `logistica-network`, pero conserva el volumen `logistica-data`, por lo que los datos de MySQL se mantienen.
-- `docker compose down -v` además elimina el volumen `logistica-data`; al volver a levantar los servicios, MySQL se inicializa vacío y los datos se pierden.
-- Para conservar la información, usar `docker compose down` sin la opción `-v`.
+- `docker compose down` elimina los contenedores y la red, pero conserva el volumen `logistica-data`.
+- `docker compose down -v` elimina también el volumen, por lo que se pierden los datos almacenados.
+- Para conservar la información, se recomienda utilizar `docker compose down` sin la opción `-v`.
 
-## 10. Equipo del proyecto
-
-Proyecto académico desarrollado para el curso **Herramientas de Desarrollo**.
-
+El archivo `database/init.sql` contiene el script de inicialización de la base de datos y sus registros iniciales. Docker lo ejecuta automáticamente cuando MySQL inicializa un volumen de datos nuevo. Si el volumen ya existe, el script no vuelve a ejecutarse automáticamente.
