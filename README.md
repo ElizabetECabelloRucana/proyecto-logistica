@@ -22,17 +22,18 @@ Para ello, se utilizarán contenedores Docker, Docker Compose, PHP, Apache y MyS
 
 ```text
 proyecto-logistica/
-├── Dockerfile
-├── compose.yaml
-├── .dockerignore
-├── .gitignore
-├── .env.example
-├── README.md
+├── Dockerfile          # Imagen web: php:8.4-apache + extension mysqli
+├── compose.yaml        # Servicios mysql y web, red y volumen
+├── .dockerignore       # Archivos excluidos del build de la imagen
+├── .gitignore          # Archivos excluidos de Git
+├── .env                # Credenciales y puertos locales (no se sube a GitHub)
+├── .env.example        # Plantilla de variables de entorno
+├── README.md           # Documentación del proyecto
 ├── database/
-│   └── init.sql
-└── www/
-    ├── index.html
-    └── envios.php
+│   └── init.sql        # Script de inicialización de MySQL
+└── www/                # Código fuente de la aplicación (Bind Mount)
+    ├── index.html      # Página de inicio
+    └── envios.php      # Página PHP de envíos
 ```
 
 ## 4. Requisitos previos
@@ -44,6 +45,32 @@ Para ejecutar el proyecto se necesita:
 - Contar con Git para clonar el repositorio.
 - Disponer de conexión a Internet para descargar las imágenes necesarias.
 
+## 4.1 Imagen web personalizada (Dockerfile)
+
+El servidor web usa una imagen propia, `logistica-web:1.0`, construida con el `Dockerfile` del proyecto:
+
+| Característica | Valor |
+|---|---|
+| Imagen base | `php:8.4-apache` |
+| Imagen resultante | `logistica-web:1.0` |
+| Extensión PHP | `mysqli` (instalada durante el build) |
+| Directorio de trabajo | `/var/www/html` |
+| Puerto interno | `80` |
+
+Construir solo la imagen:
+
+```bash
+docker build -t logistica-web:1.0 .
+```
+
+Verificar que `mysqli` está disponible:
+
+```bash
+docker run --rm logistica-web:1.0 php -m
+```
+
+**Nota:** La extensión `mysqli` se instala durante el build de la imagen, por lo que no es necesario instalar nada manualmente dentro del contenedor. La carpeta `www/` se monta mediante Bind Mount sobre `/var/www/html` (definido en `compose.yaml`).
+
 ## 5. Configuración del proyecto
 
 Después de clonar el repositorio, se debe crear el archivo `.env` tomando como referencia `.env.example`.
@@ -54,7 +81,30 @@ Este archivo contiene las variables de entorno necesarias para configurar los se
 
 ## 6. Ejecución del proyecto
 
-Una vez configurado el archivo `.env`, ejecutar:
+Pasos previos:
+
+1. Clonar el repositorio y entrar a la carpeta del proyecto:
+
+```bash
+git clone https://github.com/ElizabetECabelloRucana/proyecto-logistica.git
+cd proyecto-logistica
+```
+
+2. Crear el archivo `.env` a partir de `.env.example`:
+
+Windows:
+
+```bash
+copy .env.example .env
+```
+
+Linux / Mac:
+
+```bash
+cp .env.example .env
+```
+
+3. Construir y levantar los servicios:
 
 ```bash
 docker compose up -d --build
@@ -105,9 +155,11 @@ docker compose down -v
 
 El proyecto utiliza un volumen de Docker para conservar la información almacenada en MySQL, incluso cuando los contenedores se detienen o eliminan mediante `docker compose down`.
 
-## 10. Integrantes del equipo
+- `docker compose down` elimina los contenedores y la red `logistica-network`, pero conserva el volumen `logistica-data`, por lo que los datos de MySQL se mantienen.
+- `docker compose down -v` además elimina el volumen `logistica-data`; al volver a levantar los servicios, MySQL se inicializa vacío y los datos se pierden.
+- Para conservar la información, usar `docker compose down` sin la opción `-v`.
+
+## 10. Equipo del proyecto
 
 Proyecto académico desarrollado para el curso **Herramientas de Desarrollo**.
-
-Los integrantes y sus responsabilidades se detallan en la distribución de trabajo del equipo.
 
